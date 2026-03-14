@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoView — Live Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <!-- ─── HEADER ──────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <span class="logo-icon" aria-hidden="true">◈</span>
+        <span class="logo-text">CryptoView</span>
+      </div>
+    </div>
+
+    <div class="header-center" id="globalStatsBar">
+      <div class="global-stat">
+        <span class="gs-label">Market Cap</span>
+        <span class="gs-value" id="totalMarketCap">—</span>
+      </div>
+      <div class="global-stat-divider" aria-hidden="true"></div>
+      <div class="global-stat">
+        <span class="gs-label">BTC Dom</span>
+        <span class="gs-value" id="btcDominance">—</span>
+      </div>
+      <div class="global-stat-divider" aria-hidden="true"></div>
+      <div class="global-stat">
+        <span class="gs-label">24h Volume</span>
+        <span class="gs-value" id="totalVolume">—</span>
+      </div>
+      <div class="global-stat-divider" aria-hidden="true"></div>
+      <div class="global-stat">
+        <span class="gs-label">Active Coins</span>
+        <span class="gs-value" id="activeCoins">—</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <span class="live-dot" title="Auto-refreshing every 30 seconds"></span>
+      <span class="last-updated" id="lastUpdated">Connecting…</span>
+      <div class="timer-ring-wrap" title="Next refresh">
+        <svg class="timer-ring" viewBox="0 0 32 32" aria-hidden="true">
+          <circle class="ring-track" cx="16" cy="16" r="13" />
+          <circle class="ring-fill" id="timerArc" cx="16" cy="16" r="13" />
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── OFFLINE BANNER ─────────────────────────────────── -->
+  <div class="offline-banner" id="offlineBanner" hidden role="alert">
+    <span>⚡ You are offline — showing cached data</span>
+  </div>
+
+  <!-- ─── MAIN LAYOUT ────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- LEFT PANEL ──────────────────────────────────────── -->
+    <section class="left-panel" aria-label="Cryptocurrency list">
+
+      <!-- Search -->
+      <div class="search-container">
+        <div class="search-wrapper" role="search">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="searchInput"
+            type="search"
+            class="search-input"
+            placeholder="Search cryptocurrencies…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search cryptocurrencies"
+            aria-autocomplete="list"
+            aria-controls="searchResults"
+          />
+          <button class="search-clear" id="searchClear" aria-label="Clear search" hidden>✕</button>
+        </div>
+        <div class="search-dropdown" id="searchResults" role="listbox" hidden></div>
+      </div>
+
+      <!-- Table header -->
+      <div class="table-header">
+        <h2 class="table-title">Top Cryptocurrencies</h2>
+        <div class="currency-toggle" role="group" aria-label="Display currency">
+          <button class="toggle-btn active" data-currency="usd" aria-pressed="true">USD</button>
+          <button class="toggle-btn" data-currency="eur" aria-pressed="false">EUR</button>
+          <button class="toggle-btn" data-currency="btc" aria-pressed="false">BTC</button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-container">
+        <div class="table-loading-overlay" id="tableLoading" aria-live="polite">
+          <div class="spinner" role="status" aria-label="Loading data"></div>
+        </div>
+        <table class="coins-table" id="coinsTable" aria-label="Cryptocurrency prices">
+          <thead>
+            <tr>
+              <th class="col-rank" scope="col">#</th>
+              <th class="col-coin" scope="col">Coin</th>
+              <th class="col-price" scope="col">Price</th>
+              <th class="col-change" scope="col">24h %</th>
+              <th class="col-mcap hide-mobile" scope="col">Market Cap</th>
+              <th class="col-vol hide-mobile" scope="col">Volume</th>
+            </tr>
+          </thead>
+          <tbody id="coinsTableBody" aria-live="polite">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- RIGHT PANEL ─────────────────────────────────────── -->
+    <section class="right-panel" aria-label="Price chart and coin details">
+
+      <!-- Chart card -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-coin-meta" id="chartCoinMeta">
+            <span class="chart-coin-label">Select a coin to view chart</span>
+          </div>
+          <div class="chart-controls">
+            <div class="time-range" role="group" aria-label="Chart time range">
+              <button class="time-btn" data-days="1">1D</button>
+              <button class="time-btn active" data-days="7">7D</button>
+              <button class="time-btn" data-days="30">30D</button>
+              <button class="time-btn" data-days="90">90D</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-price-row" id="chartPriceRow" hidden>
+          <span class="chart-big-price" id="chartBigPrice"></span>
+          <span class="chart-delta" id="chartDelta"></span>
+          <span class="chart-range-label" id="chartRangeLabel"></span>
+        </div>
+
+        <div class="chart-canvas-wrap">
+          <div class="chart-spinner-overlay" id="chartSpinner" hidden>
+            <div class="spinner" role="status" aria-label="Loading chart"></div>
+          </div>
+          <div class="chart-placeholder" id="chartPlaceholder">
+            <div class="placeholder-glyph" aria-hidden="true">📈</div>
+            <p>Click any cryptocurrency to view its price history</p>
+          </div>
+          <canvas id="priceChart" aria-label="Price chart" role="img"></canvas>
+        </div>
+      </div>
+
+      <!-- Stats grid -->
+      <div class="stats-grid" id="statsGrid" hidden aria-label="Coin statistics">
+        <div class="stat-card">
+          <div class="stat-card-label">All-Time High</div>
+          <div class="stat-card-value" id="statATH">—</div>
+          <div class="stat-card-sub" id="statATHDate">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Market Cap Rank</div>
+          <div class="stat-card-value" id="statRank">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Circulating Supply</div>
+          <div class="stat-card-value" id="statSupply">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Total Volume (24h)</div>
+          <div class="stat-card-value" id="statVolume">—</div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ─── ERROR TOAST ─────────────────────────────────────── -->
+  <div class="toast" id="errorToast" role="alert" aria-live="assertive" hidden>
+    <span class="toast-icon" aria-hidden="true">⚠</span>
+    <span class="toast-msg" id="toastMsg"></span>
+    <button class="toast-close" id="toastClose" aria-label="Dismiss notification">✕</button>
+  </div>
+
+</body>
+</html>
